@@ -221,7 +221,7 @@
     video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
-    video.poster = slide.poster;
+    video.removeAttribute("poster"); // show the clip's own first frame, never a mid-clip still
     if (video.getAttribute("src") !== slide.video) {
       video.src = slide.video;
     }

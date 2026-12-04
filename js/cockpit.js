@@ -77,7 +77,7 @@
   ];
 
   const TOTAL = SLIDES.length;
-  const INTERVAL = 8000;
+  const FALLBACK_PAD = 2000; // ms past the clip's duration if 'ended' never fires
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mqMobile = window.matchMedia("(max-width: 800px)");
 
@@ -172,62 +172,117 @@
     if (gaugeTotal) gaugeTotal.textContent = "/" + pad(TOTAL);
   }
 
-  function showSlide(index, { glitch = true, fromTile = null } = {}) {
-    if (transitioning) return;
-    index = (index + TOTAL) % TOTAL;
-    if (index === current && video.getAttribute("src") === SLIDES[index].video) {
-      return;
-    }
-    const slide = SLIDES[index];
-    const apply = () => {
-      current = index;
-      video.poster = slide.poster;
-      video.src = slide.video;
-      video.muted = true;
-      video.loop = true;
-      video.playsInline = true;
-      if (!prefersReduced) {
-        const play = () => video.play().catch(() => {});
-        if (video.readyState >= 2) play();
-        else video.addEventListener("loadeddata", play, { once: true });
-      } else {
-        video.pause();
-      }
-      updateGauge(index);
-      renderDash(slide, index);
-      renderTiles();
-      root.dataset.slide = slide.id;
-    };
+  const flash = root.querySelector(".glass-flash");
+  const canHover = window.matchMedia("(hover: hover)").matches;
+  let hoverHold = false;     // pointer over the windshield, or keyboard focus inside the cockpit
+  let pendingAdvance = false; // clip ended while held/paused
+  let booted = false;        // boot intro finished (or skipped)
 
-    if (fromTile) fromTile.classList.add("is-locking");
+  const held = () => paused || hoverHold || !booted;
 
-    if (glitch && !prefersReduced && glass) {
-      transitioning = true;
-      glass.classList.add("is-glitching");
-      window.setTimeout(() => {
-        apply();
-        window.setTimeout(() => {
-          glass.classList.remove("is-glitching");
-          if (fromTile) fromTile.classList.remove("is-locking");
-          transitioning = false;
-        }, 280);
-      }, 140);
-    } else {
-      apply();
-      if (fromTile) {
-        window.setTimeout(() => fromTile.classList.remove("is-locking"), 400);
-      }
-    }
-  }
-
-  function armTimer() {
+  function clearFallback() {
     if (timer) window.clearTimeout(timer);
     timer = null;
-    if (paused || prefersReduced) return;
+  }
+
+  function armFallback() {
+    clearFallback();
+    const d = video.duration;
+    if (!Number.isFinite(d) || d <= 0) return;
+    const remaining = Math.max(0, d - video.currentTime) * 1000 + FALLBACK_PAD;
     timer = window.setTimeout(() => {
-      showSlide(current + 1);
-      armTimer();
-    }, INTERVAL);
+      timer = null;
+      if (!held()) advance();
+    }, remaining);
+  }
+
+  function startFromZero() {
+    // Called once the new clip's first frame is on the glass.
+    try { video.currentTime = 0; } catch (e) {}
+    if (prefersReduced || held()) return;
+    video.play().catch(() => {});
+  }
+
+  function whenFirstFrame(cb) {
+    if (video.readyState >= 2) { cb(); return; }
+    let done = false;
+    const go = () => { if (!done) { done = true; cb(); } };
+    video.addEventListener("loadeddata", go, { once: true });
+    window.setTimeout(go, 2500); // don't hang the transition on a slow network
+  }
+
+  function loadSlide(index) {
+    const slide = SLIDES[index];
+    current = index;
+    clearFallback();
+    pendingAdvance = false;
+    video.pause();
+    video.loop = false;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.poster = slide.poster;
+    if (video.getAttribute("src") !== slide.video) {
+      video.src = slide.video;
+    }
+    try { video.currentTime = 0; } catch (e) {}
+    updateGauge(index);
+    renderDash(slide, index);
+    renderTiles();
+    root.dataset.slide = slide.id;
+  }
+
+  function showSlide(index, { fromTile = null } = {}) {
+    if (transitioning) return;
+    index = (index + TOTAL) % TOTAL;
+    if (fromTile) fromTile.classList.add("is-locking");
+
+    if (prefersReduced || !glass) {
+      loadSlide(index);
+      whenFirstFrame(startFromZero);
+      if (fromTile) window.setTimeout(() => fromTile.classList.remove("is-locking"), 400);
+      return;
+    }
+
+    transitioning = true;
+    glass.classList.add("is-glitching");
+    if (flash) {
+      try { flash.currentTime = 0; } catch (e) {}
+      flash.play().catch(() => {});
+      glass.classList.add("is-flashing");
+    }
+    // Swap under the flash, then reveal and only then start the clip at 0.
+    window.setTimeout(() => {
+      loadSlide(index);
+      whenFirstFrame(() => {
+        glass.classList.remove("is-glitching");
+        glass.classList.remove("is-flashing");
+        window.setTimeout(() => {
+          transitioning = false;
+          if (fromTile) fromTile.classList.remove("is-locking");
+          startFromZero();
+        }, 220); // matches the .glass-flash fade-out
+      });
+    }, 180);
+  }
+
+  function advance() {
+    showSlide(current + 1);
+  }
+
+  video.addEventListener("playing", armFallback);
+  video.addEventListener("pause", clearFallback);
+  video.addEventListener("ended", () => {
+    clearFallback();
+    if (transitioning) return;
+    if (held()) { pendingAdvance = true; return; }
+    advance();
+  });
+
+  function resumeIfFree() {
+    if (held() || transitioning) return;
+    if (pendingAdvance || video.ended) { pendingAdvance = false; advance(); return; }
+    video.play().catch(() => {});
   }
 
   function setPaused(next) {
@@ -235,64 +290,68 @@
     if (pauseBtn) {
       pauseBtn.textContent = paused ? "Play" : "Pause";
       pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
-      pauseBtn.setAttribute("aria-label", paused ? "Play auto-advance" : "Pause auto-advance");
+      pauseBtn.setAttribute("aria-label", paused ? "Play the windshield video" : "Pause the windshield video");
     }
-    if (paused) {
-      if (timer) window.clearTimeout(timer);
-      timer = null;
-    } else {
-      armTimer();
-    }
+    if (paused) video.pause();
+    else resumeIfFree();
   }
 
-  // Tiles
+  // Tiles: an explicit pick always plays
   tileRows.forEach((row) => {
     row.addEventListener("click", (e) => {
       const btn = e.target.closest(".detect-tile");
       if (!btn) return;
       const idx = Number(btn.dataset.index);
-      if (Number.isFinite(idx)) {
-        showSlide(idx, { fromTile: btn });
-        armTimer();
-      }
+      if (!Number.isFinite(idx)) return;
+      if (paused) setPaused(false);
+      hoverHold = false;
+      showSlide(idx, { fromTile: btn });
     });
   });
 
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", () => setPaused(!paused));
-  }
+  if (pauseBtn) pauseBtn.addEventListener("click", () => setPaused(!paused));
 
-  // Pause auto-advance on hover/focus of the cockpit
-  const hoverPause = () => { if (!paused) { if (timer) window.clearTimeout(timer); timer = null; } };
-  const hoverResume = () => { if (!paused) armTimer(); };
-  root.addEventListener("mouseenter", hoverPause);
-  root.addEventListener("mouseleave", hoverResume);
-  root.addEventListener("focusin", hoverPause);
+  // Hovering the windshield video (mouse only) or keyboard focus in the cockpit pauses the clip itself
+  if (glass && canHover) {
+    glass.addEventListener("mouseenter", () => { hoverHold = true; video.pause(); });
+    glass.addEventListener("mouseleave", () => { hoverHold = false; resumeIfFree(); });
+  }
+  root.addEventListener("focusin", (e) => {
+    const t = e.target;
+    let kb = false;
+    try { kb = t.matches(":focus-visible"); } catch (err) {}
+    if (!kb || t.closest(".detect-tile") || t === pauseBtn) return;
+    hoverHold = true; video.pause();
+  });
   root.addEventListener("focusout", (e) => {
-    if (!root.contains(e.relatedTarget)) hoverResume();
+    if (!hoverHold) return;
+    if (!root.contains(e.relatedTarget)) { hoverHold = false; resumeIfFree(); }
   });
 
   document.addEventListener("keydown", (e) => {
+    if (!booted) return;
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const tag = (e.target && e.target.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     e.preventDefault();
+    if (paused) setPaused(false);
     showSlide(current + (e.key === "ArrowRight" ? 1 : -1));
-    armTimer();
   });
 
   mqMobile.addEventListener("change", () => renderTiles());
 
-  // Boot: first slide already has src in HTML; sync HUD and tiles
-  current = 0;
-  updateGauge(0);
-  renderDash(SLIDES[0], 0);
-  renderTiles();
-  if (prefersReduced) {
-    video.pause();
-    setPaused(true);
-  } else {
-    video.play().catch(() => {});
-    armTimer();
+  // Boot: slide 01 is preloaded (preload=auto) while the intro runs; it starts at 0 after.
+  loadSlide(0);
+  if (prefersReduced) setPaused(true);
+
+  function onBooted() {
+    if (booted) return;
+    booted = true;
+    whenFirstFrame(startFromZero);
   }
+  if (window.__bootDone) window.__bootDone.then(onBooted);
+  else onBooted();
+
+  // Test hook for verification recordings
+  window.__cockpit = { get current() { return current; }, video };
 })();

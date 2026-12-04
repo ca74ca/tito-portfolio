@@ -10,8 +10,27 @@
 <link href="css/fonts.css" rel="stylesheet"/>
 <link href="css/styles.css" rel="stylesheet"/>
 <link href="css/cockpit.css" rel="stylesheet"/>
+  <script>
+    /* Show the boot intro once per session, before first paint; skipped for reduced motion. */
+    (function () {
+      try {
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("tn-boot-seen")) {
+          document.documentElement.classList.add("boot-on");
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
+  <div class="boot" id="boot" aria-label="Intro">
+    <video src="media/boot-hud.mp4" poster="media/boot-hud.jpg" muted playsinline preload="auto" aria-hidden="true"></video>
+    <div class="boot-hud" aria-hidden="true">
+      <span class="boot-init">Initializing…</span>
+      <span class="boot-name">Tito Nunez</span>
+    </div>
+    <div class="boot-flash" aria-hidden="true"></div>
+    <button type="button" class="boot-skip">Skip intro</button>
+  </div>
 <a class="skip" href="#work">Skip to selected work</a>
 <header class="site-header" id="top">
 <div class="wrap">
@@ -31,7 +50,8 @@
 <div class="cockpit-viewport">
 <div class="cockpit-inner">
 <div class="cockpit-glass">
-<video autoplay="" loop="" muted="" playsinline="" poster="media/ai-intro-video-1.jpg" preload="auto" src="media/ai-intro-video-1.mp4"></video>
+<video muted="" playsinline="" poster="media/ai-intro-video-1.jpg" preload="auto" src="media/ai-intro-video-1.mp4"></video>
+<video aria-hidden="true" class="glass-flash" muted="" playsinline="" preload="auto" src="media/hud-flash.mp4"></video>
 <div aria-hidden="true" class="cockpit-scan"></div>
 </div>
 <picture>
@@ -503,6 +523,7 @@
 </div>
 </footer>
 <script defer="" src="js/main.js"></script>
+<script defer="" src="js/boot.js"></script>
 <script defer="" src="js/cockpit.js"></script>
 </body>
 </html>

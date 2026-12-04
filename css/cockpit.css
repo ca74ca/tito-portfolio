@@ -583,3 +583,116 @@
     animation: none !important;
   }
 }
+
+/* ---------- System-boot intro ---------- */
+.boot { display: none; }
+.boot-on body { overflow: hidden; }
+.boot-on .boot {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  color: var(--hud-text, #e8fbff);
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.4s ease;
+}
+.boot video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+.boot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(46, 230, 255, 0.05) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.boot-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #c9fbff 32%, #2ee6ff 68%, rgba(46, 230, 255, 0.6) 100%);
+  transition: opacity 0.14s ease-out;
+}
+.boot.is-flash .boot-flash { opacity: 1; }
+.boot.is-leaving { opacity: 0; transition: opacity 0.4s ease 0.05s; }
+.boot.is-leaving-fast { opacity: 0; transition: opacity 0.2s ease; }
+.boot-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-family: var(--sans);
+  text-transform: uppercase;
+}
+.boot-init {
+  position: absolute;
+  left: clamp(1rem, 4vw, 3rem);
+  top: clamp(1rem, 4vw, 2.5rem);
+  font-size: clamp(0.62rem, 1vw, 0.8rem);
+  letter-spacing: 0.28em;
+  color: #2ee6ff;
+  text-shadow: 0 0 10px rgba(46, 230, 255, 0.6);
+  animation: boot-blink 0.9s steps(2, end) infinite;
+}
+.boot-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(3.5rem, 12vh, 7rem);
+  text-align: center;
+  font-size: clamp(0.95rem, 2.2vw, 1.5rem);
+  letter-spacing: 0.42em;
+  font-weight: 500;
+  color: #e8fbff;
+  text-shadow: 0 0 16px rgba(46, 230, 255, 0.55);
+}
+.boot-skip {
+  position: absolute;
+  right: clamp(1rem, 4vw, 3rem);
+  bottom: clamp(1rem, 4vw, 2.5rem);
+  z-index: 4;
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #e8fbff;
+  background: rgba(6, 16, 36, 0.55);
+  border: 1px solid rgba(46, 230, 255, 0.55);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+.boot-skip:hover, .boot-skip:focus-visible { border-color: #2ee6ff; outline: 2px solid #2ee6ff; outline-offset: 2px; }
+@keyframes boot-blink { 50% { opacity: 0.35; } }
+
+/* Windshield swap flash (0.4s from the HUD clip) */
+.glass-flash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  transition: opacity 0.22s ease;
+}
+.cockpit-glass.is-flashing .glass-flash { opacity: 1; transition: opacity 0.08s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-on .boot { display: none; }
+  .glass-flash { display: none; }
+}

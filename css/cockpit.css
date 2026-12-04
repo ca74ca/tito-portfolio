@@ -1,0 +1,585 @@
+/* 2030 cockpit hero — original HUD over an owned frame image.
+   Positions are percentages of the 16:9 frame (1280×720 source). */
+
+.cockpit {
+  --cx: #2ee6ff;
+  --cx-dim: rgba(46, 230, 255, 0.35);
+  --cx-soft: rgba(46, 230, 255, 0.14);
+  --cx-glow: rgba(46, 230, 255, 0.55);
+  --eb: #3d8bff;
+  --violet: #8a6bff;
+  --hud-text: #e8fbff;
+  --ws-l: 7.42%;
+  --ws-t: 3.61%;
+  --ws-w: 86.48%;
+  --ws-h: 50%;
+  --dash-l: 37.4%;
+  --dash-t: 70.2%;
+  --dash-w: 48.2%;
+  --dash-h: 8.6%;
+  background: #05070d;
+  color: var(--hud-text);
+}
+
+.cockpit-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+
+.cockpit-inner {
+  position: absolute;
+  inset: 0;
+}
+
+.cockpit-glass {
+  position: absolute;
+  left: var(--ws-l);
+  top: var(--ws-t);
+  width: var(--ws-w);
+  height: var(--ws-h);
+  overflow: hidden;
+  background: #000;
+}
+
+.cockpit-glass video {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 35%;
+  display: block;
+}
+
+.cockpit-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(46, 230, 255, 0.045) 0 1px,
+      transparent 1px 4px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 30, 60, 0.18) 0%,
+      transparent 28%,
+      transparent 70%,
+      rgba(8, 20, 50, 0.28) 100%
+    );
+  mix-blend-mode: screen;
+  opacity: 0.85;
+}
+
+.cockpit-scan::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18%;
+  top: -20%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(46, 230, 255, 0.07),
+    transparent
+  );
+  animation: cockpit-scan-sweep 7.5s linear infinite;
+}
+
+@keyframes cockpit-scan-sweep {
+  0% { top: -20%; }
+  100% { top: 110%; }
+}
+
+.cockpit-glass.is-glitching video {
+  animation: cockpit-rgb 0.45s steps(2, end);
+  filter: contrast(1.25) saturate(1.35);
+}
+.cockpit-glass.is-glitching .cockpit-scan {
+  background-color: rgba(46, 230, 255, 0.08);
+  animation: cockpit-flash 0.45s linear;
+}
+.cockpit-glass.is-glitching::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 12px,
+      rgba(255, 0, 80, 0.12) 12px 13px,
+      transparent 13px 28px,
+      rgba(46, 230, 255, 0.16) 28px 29px
+    );
+  mix-blend-mode: screen;
+}
+
+@keyframes cockpit-rgb {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-6px, 1px); }
+  50% { transform: translate(5px, -1px); }
+  75% { transform: translate(-3px, 2px); }
+}
+@keyframes cockpit-flash {
+  0%, 100% { opacity: 0.85; }
+  40% { opacity: 1; }
+}
+
+.cockpit-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 2;
+  user-select: none;
+}
+
+/* ----- HUD layer ----- */
+.cockpit-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.cockpit-hud > * { pointer-events: auto; }
+
+.hud-gauge {
+  position: absolute;
+  left: 12.2%;
+  top: 10.6%;
+  width: 10.8%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.hud-gauge::before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(4, 16, 36, 0.62) 38%, rgba(4, 16, 36, 0.28) 68%, transparent 76%);
+  pointer-events: none;
+}
+.hud-gauge svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(46, 230, 255, 0.45));
+}
+.hud-gauge .hud-gauge-read {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 0.9;
+}
+.hud-gauge-index {
+  font-family: var(--sans);
+  font-size: clamp(1.15rem, 2.6vw, 2.05rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--hud-text);
+  text-shadow: 0 0 12px rgba(46, 230, 255, 0.55);
+}
+.hud-gauge-total {
+  font-size: clamp(0.58rem, 1.1vw, 0.85rem);
+  letter-spacing: 0.12em;
+  color: var(--cx);
+  margin-top: 0.12em;
+  opacity: 1;
+  text-shadow: 0 0 8px rgba(46, 230, 255, 0.55);
+}
+
+.hud-id {
+  position: absolute;
+  right: 9.6%;
+  top: 9.8%;
+  width: min(24%, 18rem);
+  padding: 0.55rem 0.8rem 0.6rem;
+  border: 1px solid var(--cx-dim);
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 24, 48, 0.42),
+    rgba(6, 16, 36, 0.28)
+  );
+  box-shadow:
+    0 0 0 1px rgba(46, 230, 255, 0.08) inset,
+    0 0 18px rgba(46, 230, 255, 0.12);
+  backdrop-filter: blur(8px);
+  text-align: center;
+}
+.hud-id h1 {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(0.72rem, 1.35vw, 1.05rem);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--hud-text);
+  line-height: 1.15;
+}
+.hud-id .hud-role {
+  margin: 0.2rem 0 0;
+  font-size: clamp(0.48rem, 0.82vw, 0.64rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cx);
+  font-weight: 400;
+}
+.hud-id .hud-head,
+.hud-id .hud-sub {
+  margin: 0.35rem 0 0;
+  font-size: clamp(0.4rem, 0.62vw, 0.52rem);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: rgba(232, 251, 255, 0.72);
+  line-height: 1.35;
+  font-weight: 400;
+}
+.hud-id .hud-sub { margin-top: 0.15rem; color: rgba(138, 107, 255, 0.9); }
+
+.hud-hexes {
+  position: absolute;
+  right: 9.6%;
+  top: 28.5%;
+  width: 13%;
+  height: 18%;
+  pointer-events: none;
+}
+.hud-hexes svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(46, 230, 255, 0.4));
+}
+.hud-hexes .hex-drift {
+  animation: hex-drift 9s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hud-hexes .hex-drift:nth-child(2) { animation-duration: 11s; animation-delay: -2s; }
+.hud-hexes .hex-drift:nth-child(3) { animation-duration: 8s; animation-delay: -4s; }
+.hud-hexes .hex-drift:nth-child(4) { animation-duration: 10s; animation-delay: -1s; }
+@keyframes hex-drift {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(2px, -4px); }
+}
+
+.hud-pause {
+  position: absolute;
+  left: 8.4%;
+  top: 30.5%;
+  z-index: 4;
+  pointer-events: auto;
+  background: rgba(6, 16, 36, 0.45);
+  color: var(--cx);
+  border: 1px solid var(--cx-dim);
+  border-radius: 999px;
+  font-size: clamp(0.52rem, 0.78vw, 0.68rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.6rem;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.hud-pause:hover { border-color: var(--cx); color: var(--hud-text); }
+.cockpit :focus-visible {
+  outline: 2px solid var(--cx);
+  outline-offset: 2px;
+}
+
+/* Detection tiles — 3 at a time, lower windshield */
+.detect-row {
+  position: absolute;
+  left: 19.2%;
+  top: 47.4%;
+  width: 62%;
+  height: 19.4%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.4%;
+  z-index: 4;
+  pointer-events: none;
+}
+.detect-row .detect-tile { pointer-events: auto; }
+
+.detect-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: rgba(2, 10, 22, 0.55);
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: visible;
+  color: inherit;
+}
+.detect-tile .detect-media {
+  position: absolute;
+  inset: 4px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #05070d;
+}
+.detect-tile img,
+.detect-tile video {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  display: block;
+}
+.detect-tile video { position: absolute; inset: 0; }
+.detect-frame {
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  border-radius: 8px;
+  background:
+    linear-gradient(var(--cx), var(--cx)) top left / 16px 2px no-repeat,
+    linear-gradient(var(--cx), var(--cx)) top left / 2px 16px no-repeat,
+    linear-gradient(var(--cx), var(--cx)) top right / 16px 2px no-repeat,
+    linear-gradient(var(--cx), var(--cx)) top right / 2px 16px no-repeat,
+    linear-gradient(var(--cx), var(--cx)) bottom left / 16px 2px no-repeat,
+    linear-gradient(var(--cx), var(--cx)) bottom left / 2px 16px no-repeat,
+    linear-gradient(var(--cx), var(--cx)) bottom right / 16px 2px no-repeat,
+    linear-gradient(var(--cx), var(--cx)) bottom right / 2px 16px no-repeat;
+  box-shadow: 0 0 12px rgba(46, 230, 255, 0.2);
+  opacity: 0.9;
+}
+.detect-tile:hover .detect-frame,
+.detect-tile:focus-visible .detect-frame,
+.detect-tile.is-locking .detect-frame {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px var(--cx-glow));
+  animation: bracket-lock 0.45s ease-out;
+}
+@keyframes bracket-lock {
+  0% { transform: scale(1.08); opacity: 0.4; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.detect-label {
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: clamp(0.48rem, 0.78vw, 0.66rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hud-text);
+  background: rgba(4, 16, 32, 0.88);
+  border: 1px solid var(--cx);
+  border-radius: 3px;
+  padding: 0.12rem 0.45rem 0.1rem;
+  box-shadow: 0 0 10px rgba(46, 230, 255, 0.25);
+  z-index: 1;
+}
+
+/* Dash HTML panel */
+.dash-panel {
+  position: absolute;
+  left: var(--dash-l);
+  top: var(--dash-t);
+  width: var(--dash-w);
+  height: var(--dash-h);
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  gap: 0.2rem 0.8rem;
+  padding: 0.45rem 0.9rem 0.4rem 0.85rem;
+  align-items: center;
+  pointer-events: auto;
+  color: var(--hud-text);
+}
+.dash-meta { grid-column: 1 / -1; min-width: 0; }
+.dash-title {
+  margin: 0;
+  font-size: clamp(0.58rem, 1.05vw, 0.82rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-sub {
+  margin: 0.1rem 0 0;
+  font-size: clamp(0.42rem, 0.7vw, 0.58rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cx);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dash-chart {
+  width: 100%;
+  height: 100%;
+  min-height: 1.6rem;
+  display: block;
+}
+.dash-chart polyline {
+  fill: none;
+  stroke: var(--cx);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(46, 230, 255, 0.55));
+}
+.dash-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  padding: 0.38rem 0.9rem;
+  border: 1px solid var(--cx);
+  border-radius: 8px;
+  color: var(--hud-text);
+  text-decoration: none;
+  font-size: clamp(0.52rem, 0.85vw, 0.7rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background: rgba(6, 20, 40, 0.5);
+  box-shadow: 0 0 14px rgba(46, 230, 255, 0.18);
+  white-space: nowrap;
+}
+.dash-view:hover { background: rgba(46, 230, 255, 0.12); color: #fff; }
+
+.cockpit-mobile-ui { display: none; }
+
+@media (max-width: 800px) {
+  .cockpit-viewport {
+    aspect-ratio: auto;
+    height: 58vw;
+    min-height: 13.5rem;
+    max-height: 20rem;
+  }
+  /* Zoom into the windshield; wheel and lower dash crop off */
+  .cockpit-inner {
+    width: 124%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    left: 50%;
+    top: -2%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+  }
+  .detect-row,
+  .dash-panel {
+    display: none;
+  }
+  .cockpit-mobile-ui {
+    display: block;
+    background: #05070d;
+    padding: 0.75rem 0 1rem;
+    border-bottom: 1px solid rgba(46, 230, 255, 0.12);
+  }
+  .cockpit-mobile-ui .detect-row {
+    display: flex;
+    position: static;
+    width: auto;
+    height: auto;
+    gap: 0.7rem;
+    padding: 0.85rem var(--pad) 0.5rem;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cockpit-mobile-ui .detect-tile {
+    flex: 0 0 62%;
+    height: 6.4rem;
+    scroll-snap-align: start;
+  }
+  .cockpit-mobile-ui .detect-label {
+    font-size: 0.58rem;
+    top: -0.65rem;
+  }
+  .cockpit-mobile-ui .dash-panel {
+    display: grid;
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0.35rem var(--pad) 0;
+    padding: 0.7rem 0.85rem 0.8rem;
+    gap: 0.45rem 0.8rem;
+    background: rgba(8, 20, 40, 0.6);
+    border: 1px solid var(--cx-dim);
+    border-radius: 10px;
+  }
+  .cockpit-mobile-ui .dash-chart { min-height: 2.2rem; }
+  .hud-id {
+    width: 42%;
+    right: 7%;
+    padding: 0.4rem 0.5rem 0.45rem;
+  }
+  .hud-id .hud-head,
+  .hud-id .hud-sub { display: none; } /* full text stays in the DOM for a11y via h1 + visually-shown role; show below */
+  .hud-id .hud-head {
+    /* keep in accessibility tree — actually display:none hides from a11y. Use a sr clip instead. */
+  }
+  .hud-pause {
+    left: auto;
+    right: 8%;
+    top: 28%;
+    bottom: auto;
+    font-size: 0.62rem;
+  }
+  .hud-hexes { width: 16%; height: 20%; top: 36%; right: 8%; }
+}
+
+/* Accessible full headlines on mobile: shown under the name panel? We'll add a slim strip. */
+@media (max-width: 800px) {
+  .hud-id .hud-head,
+  .hud-id .hud-sub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cockpit-mobile-head {
+    display: block;
+    padding: 0.45rem var(--pad) 0;
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    color: rgba(232, 251, 255, 0.75);
+    line-height: 1.4;
+  }
+}
+
+@media (min-width: 801px) {
+  .cockpit-mobile-head { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cockpit-scan::after,
+  .hud-hexes .hex-drift,
+  .detect-tile.is-locking .detect-frame,
+  .cockpit-glass.is-glitching video,
+  .cockpit-glass.is-glitching .cockpit-scan {
+    animation: none !important;
+  }
+}

@@ -196,19 +196,45 @@
     }, remaining);
   }
 
+  function seekToZero(cb) {
+    const finish = () => { if (cb) cb(); };
+    const needsSeek = !Number.isFinite(video.currentTime) || video.currentTime > 0.04 || video.seeking;
+    try {
+      if (needsSeek) {
+        const onSeeked = () => { video.removeEventListener("seeked", onSeeked); finish(); };
+        video.addEventListener("seeked", onSeeked);
+        video.currentTime = 0;
+        window.setTimeout(() => { video.removeEventListener("seeked", onSeeked); finish(); }, 600);
+        return;
+      }
+      video.currentTime = 0;
+    } catch (e) {}
+    finish();
+  }
+
   function startFromZero() {
-    // Called once the new clip's first frame is on the glass.
-    try { video.currentTime = 0; } catch (e) {}
-    if (prefersReduced || held()) return;
-    video.play().catch(() => {});
+    // First frame must already be on the glass (flash finished). Then play from 0.
+    seekToZero(() => {
+      if (prefersReduced || held()) return;
+      video.play().catch(() => {});
+    });
   }
 
   function whenFirstFrame(cb) {
-    if (video.readyState >= 2) { cb(); return; }
+    // Don't trust a stale readyState from the previous clip after src changes.
+    const src = video.getAttribute("src");
+    const ready = () =>
+      video.getAttribute("src") === src &&
+      video.readyState >= 2 &&
+      !video.seeking &&
+      Number.isFinite(video.currentTime);
+    if (ready()) { cb(); return; }
     let done = false;
     const go = () => { if (!done) { done = true; cb(); } };
-    video.addEventListener("loadeddata", go, { once: true });
-    window.setTimeout(go, 2500); // don't hang the transition on a slow network
+    const onReady = () => { if (ready()) go(); };
+    video.addEventListener("loadeddata", onReady);
+    video.addEventListener("seeked", onReady);
+    window.setTimeout(() => { video.removeEventListener("loadeddata", onReady); video.removeEventListener("seeked", onReady); go(); }, 2500);
   }
 
   function loadSlide(index) {
@@ -224,6 +250,7 @@
     video.removeAttribute("poster"); // show the clip's own first frame, never a mid-clip still
     if (video.getAttribute("src") !== slide.video) {
       video.src = slide.video;
+      try { video.load(); } catch (e) {}
     }
     try { video.currentTime = 0; } catch (e) {}
     updateGauge(index);

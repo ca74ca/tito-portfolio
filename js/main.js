@@ -45,13 +45,13 @@
       soundBtn.addEventListener("click", () => {
         const useFull = soundBtn.hasAttribute("data-full") && fullSrc;
         if (useFull && !video.dataset.fullLoaded) {
-          const time = video.currentTime;
           video.loop = false;
           video.src = fullSrc;
           video.dataset.fullLoaded = "true";
           video.addEventListener(
             "loadedmetadata",
             () => {
+              try { video.currentTime = 0; } catch (e) {}
               video.muted = false;
               video.play().catch(() => {});
               soundBtn.textContent = "Mute";
@@ -100,6 +100,5 @@
       v.pause();
     });
   }
-
 
 })();

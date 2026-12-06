@@ -520,6 +520,35 @@ button, input, textarea { font: inherit; color: inherit; }
   flex-wrap: wrap;
 }
 
+
+/* Social Ads */
+.section-lead {
+  max-width: 62ch;
+  margin: -1.5rem 0 2.25rem;
+  color: var(--muted);
+}
+.social-ads-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.5rem, 5vw, 4rem) 1.75rem;
+}
+@media (min-width: 800px) {
+  .social-ads-grid { grid-template-columns: 1fr 1fr; }
+}
+.social-ad .video-frame {
+  aspect-ratio: 16 / 9;
+  box-shadow: var(--shadow);
+  margin-bottom: 1rem;
+}
+.social-ad.is-square .video-frame {
+  aspect-ratio: 1 / 1;
+  max-width: 28rem;
+}
+.social-ad .project-meta h3 {
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+}
+.social-ad .project-meta .desc { margin-bottom: 0; }
+
 /* Mobile */
 @media (max-width: 800px) {
   .nav-toggle { display: inline-flex; align-items: center; justify-content: center; }
